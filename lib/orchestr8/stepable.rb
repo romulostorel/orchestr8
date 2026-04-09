@@ -6,6 +6,9 @@ module Orchestr8
 
     included do
       attr_accessor :orchestr8_step
+
+      before_perform :orchestr8_on_perform
+      after_perform :orchestr8_on_success
     end
 
     def output(data)
@@ -20,6 +23,16 @@ module Orchestr8
       orchestr8_step.dependencies.each_with_object({}) do |dep, hash|
         hash[dep.name.to_sym] = dep.output
       end
+    end
+
+    private
+
+    def orchestr8_on_perform
+      CallbackHandler.on_perform(job_id)
+    end
+
+    def orchestr8_on_success
+      CallbackHandler.on_success(job_id)
     end
   end
 end
