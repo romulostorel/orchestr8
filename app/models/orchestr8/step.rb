@@ -45,5 +45,11 @@ module Orchestr8
 
       dependencies.all? { |dep| dep.completed? || (dep.failed? && !dep.halt_on_failure?) }
     end
+
+    def retry!
+      update!(status: "pending", error: nil, started_at: nil, finished_at: nil, active_job_id: nil)
+      workflow.update!(status: "running", finished_at: nil) if workflow.failed?
+      Scheduler.call(workflow)
+    end
   end
 end
