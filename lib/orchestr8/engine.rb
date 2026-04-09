@@ -9,5 +9,9 @@ module Orchestr8
       g.fixture_replacement :factory_bot
       g.factory_bot dir: "spec/factories"
     end
+
+    initializer "orchestr8.assets" do |app|
+      app.config.assets.precompile += %w[orchestr8/application.css] if app.config.respond_to?(:assets)
+    end
   end
 end
