@@ -7,6 +7,9 @@ require_relative "dummy/config/environment"
 require "rspec/rails"
 require "factory_bot_rails"
 
+FactoryBot.definition_file_paths = [File.expand_path("factories", __dir__)]
+FactoryBot.find_definitions
+
 ActiveRecord::Migration.maintain_test_schema!
 
 RSpec.configure do |config|
