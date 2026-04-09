@@ -28,6 +28,8 @@ module Orchestr8
     private
 
     def orchestr8_on_perform
+      self.orchestr8_step ||= Orchestr8::Step.find_by(active_job_id: job_id)
+
       return if Orchestr8.synchronous?
 
       CallbackHandler.on_perform(job_id)

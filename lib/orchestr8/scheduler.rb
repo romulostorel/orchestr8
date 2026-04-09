@@ -38,6 +38,7 @@ module Orchestr8
       steps.each do |step|
         job_class = step.job_class.constantize
         job = job_class.new(workflow.arguments)
+        job.orchestr8_step = step if job.respond_to?(:orchestr8_step=)
         job.queue_name = step.queue if step.queue.present?
         step.update!(status: "enqueued", active_job_id: job.job_id)
 
