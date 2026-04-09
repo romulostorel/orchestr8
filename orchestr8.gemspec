@@ -6,7 +6,7 @@ Gem::Specification.new do |spec|
   spec.name = "orchestr8"
   spec.version = Orchestr8::VERSION
   spec.authors = ["Romulo Storel"]
-  spec.email = ["romulo@example.com"]
+  spec.email = ["romulostorel.dev@gmail.com"]
 
   spec.summary = "DAG-based job workflow orchestration for Rails"
   spec.description = "Define multi-step job workflows as directed acyclic graphs. " \
