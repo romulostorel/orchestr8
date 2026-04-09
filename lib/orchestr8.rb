@@ -2,6 +2,7 @@
 
 require "orchestr8/version"
 require "orchestr8/dsl"
+require "orchestr8/stepable"
 require "orchestr8/engine"
 
 module Orchestr8
