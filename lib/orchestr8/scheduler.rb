@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+module Orchestr8
+  class Scheduler
+    def self.call(workflow)
+      new(workflow).call
+    end
+
+    def initialize(workflow)
+      @workflow = workflow
+    end
+
+    def call
+      workflow.with_lock do
+        ready_steps = find_ready_steps
+        enqueue_steps(ready_steps)
+        update_workflow_status
+      end
+    end
+
+    private
+
+    attr_reader :workflow
+
+    def find_ready_steps
+      workflow.steps.includes(:dependencies).select(&:ready?)
+    end
+
+    def enqueue_steps(steps)
+      steps.each do |step|
+        job_class = step.job_class.constantize
+        job = job_class.new(workflow.arguments)
+        job.queue_name = step.queue if step.queue.present?
+        step.update!(status: "enqueued", active_job_id: job.job_id)
+        job.enqueue
+      end
+    end
+
+    def update_workflow_status
+      steps = workflow.steps.reload
+      all_statuses = steps.map(&:status)
+
+      if all_statuses.all? { |s| s == "completed" }
+        workflow.update!(status: "completed", finished_at: Time.current)
+      elsif nothing_can_progress?(steps)
+        workflow.update!(status: "failed", finished_at: Time.current)
+      elsif workflow.pending? && all_statuses.any? { |s| s == "enqueued" }
+        workflow.update!(status: "running", started_at: Time.current)
+      end
+    end
+
+    def nothing_can_progress?(steps)
+      has_failure = steps.any?(&:failed?)
+      no_active = steps.none? { |s| s.pending? || s.enqueued? || s.running? }
+      no_ready = steps.none?(&:ready?)
+
+      has_failure && no_active && no_ready
+    end
+  end
+end
