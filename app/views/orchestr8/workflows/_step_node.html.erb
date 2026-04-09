@@ -1,0 +1,35 @@
+<div id="step-<%= step.id %>" class="orchestr8-node orchestr8-node--<%= step.status %>">
+  <div class="orchestr8-node-header">
+    <span class="orchestr8-node-name"><%= step.name %></span>
+    <span class="orchestr8-badge orchestr8-badge--<%= step.status %>"><%= step.status %></span>
+  </div>
+
+  <div class="orchestr8-node-job"><%= step.job_class %></div>
+
+  <div class="orchestr8-node-meta">
+    <% if step.on_failure == "continue" %>
+      <span title="This step will not halt the workflow on failure">&#9888; continues</span>
+    <% else %>
+      <span></span>
+    <% end %>
+    <% if step.started_at %>
+      <% duration = step.finished_at ? (step.finished_at - step.started_at).round : (Time.current - step.started_at).round %>
+      <span><%= duration %>s</span>
+    <% end %>
+  </div>
+
+  <% if step.error.present? %>
+    <div class="orchestr8-node-error" title="<%= step.error %>">
+      <%= truncate(step.error, length: 80) %>
+    </div>
+  <% end %>
+
+  <% if step.failed? %>
+    <div class="orchestr8-node-actions">
+      <%= button_to "Retry",
+            orchestr8.retry_workflow_step_path(step.workflow_id, step),
+            method: :post,
+            class: "orchestr8-btn orchestr8-btn--danger orchestr8-btn--sm" %>
+    </div>
+  <% end %>
+</div>

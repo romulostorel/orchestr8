@@ -1,0 +1,56 @@
+<% layers = compute_layers(@steps) %>
+
+<div class="orchestr8-detail-header">
+  <div style="flex: 1;">
+    <h2><%= @workflow.type %></h2>
+    <div class="orchestr8-detail-meta">
+      ID: #<%= @workflow.id %>
+      &nbsp;&middot;&nbsp;
+      <% if @workflow.started_at %>
+        Started: <%= @workflow.started_at.strftime("%Y-%m-%d %H:%M:%S") %>
+      <% end %>
+      <% if @workflow.finished_at %>
+        &nbsp;&middot;&nbsp;
+        Finished: <%= @workflow.finished_at.strftime("%Y-%m-%d %H:%M:%S") %>
+        &nbsp;&middot;&nbsp;
+        Duration: <%= (@workflow.finished_at - @workflow.started_at).round %>s
+      <% end %>
+    </div>
+  </div>
+
+  <span class="orchestr8-badge orchestr8-badge--<%= @workflow.status %>">
+    <%= @workflow.status %>
+  </span>
+
+  <% if @workflow.failed? %>
+    <%= button_to "Retry Workflow",
+          orchestr8.retry_workflow_path(@workflow),
+          method: :post,
+          class: "orchestr8-btn orchestr8-btn--danger" %>
+  <% end %>
+
+  <%= link_to "&#8592; Back", orchestr8.workflows_path, class: "orchestr8-btn orchestr8-btn--secondary" %>
+</div>
+
+<% if defined?(turbo_stream_from) %>
+  <%= turbo_stream_from "orchestr8_workflow_#{@workflow.id}" %>
+<% end %>
+
+<div class="orchestr8-dag">
+  <% if @steps.empty? %>
+    <div class="orchestr8-empty"><p>No steps found for this workflow.</p></div>
+  <% else %>
+    <div class="orchestr8-dag-layers">
+      <% layers.each_with_index do |layer, idx| %>
+        <% if idx > 0 %>
+          <div class="orchestr8-dag-arrow">&#8594;</div>
+        <% end %>
+        <div class="orchestr8-dag-layer">
+          <% layer.each do |step| %>
+            <%= render "orchestr8/workflows/step_node", step: step %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

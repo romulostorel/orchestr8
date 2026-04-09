@@ -51,5 +51,20 @@ module Orchestr8
       workflow.update!(status: "running", finished_at: nil) if workflow.failed?
       Scheduler.call(workflow)
     end
+
+    after_update_commit :broadcast_status_change, if: :saved_change_to_status?
+
+    private
+
+    def broadcast_status_change
+      Turbo::StreamsChannel.broadcast_replace_to(
+        "orchestr8_workflow_#{workflow_id}",
+        target: "step-#{id}",
+        partial: "orchestr8/workflows/step_node",
+        locals: { step: self }
+      )
+    rescue StandardError
+      # Turbo broadcast is best-effort; do not fail if ActionCable is not configured
+    end
   end
 end
