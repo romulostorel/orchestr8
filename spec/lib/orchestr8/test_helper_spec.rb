@@ -23,4 +23,13 @@ RSpec.describe Orchestr8::TestHelper do
     expect(workflow.reload.status).to eq("completed")
     expect(workflow.steps.all? { |s| s.status == "completed" }).to be true
   end
+
+  it "sets started_at on the workflow" do
+    workflow = EtlWorkflow.create!
+
+    workflow.reload
+    expect(workflow.started_at).to be_present
+    expect(workflow.finished_at).to be_present
+    expect(workflow.finished_at).to be >= workflow.started_at
+  end
 end

@@ -12,6 +12,10 @@ module Orchestr8
 
     def call
       workflow.with_lock do
+        if workflow.pending?
+          workflow.update!(status: "running", started_at: Time.current)
+        end
+
         loop do
           ready_steps = find_ready_steps
           break if ready_steps.empty?
@@ -65,8 +69,6 @@ module Orchestr8
         workflow.update!(status: "completed", finished_at: Time.current)
       elsif nothing_can_progress?(steps)
         workflow.update!(status: "failed", finished_at: Time.current)
-      elsif workflow.pending? && all_statuses.any? { |s| s == "enqueued" }
-        workflow.update!(status: "running", started_at: Time.current)
       end
     end
 

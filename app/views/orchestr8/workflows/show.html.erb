@@ -12,8 +12,10 @@
       <% if @workflow.finished_at %>
         &nbsp;&middot;&nbsp;
         Finished: <%= @workflow.finished_at.strftime("%Y-%m-%d %H:%M:%S") %>
-        &nbsp;&middot;&nbsp;
-        Duration: <%= (@workflow.finished_at - @workflow.started_at).round %>s
+        <% if @workflow.started_at %>
+          &nbsp;&middot;&nbsp;
+          Duration: <%= (@workflow.finished_at - @workflow.started_at).round %>s
+        <% end %>
       <% end %>
     </div>
   </div>
