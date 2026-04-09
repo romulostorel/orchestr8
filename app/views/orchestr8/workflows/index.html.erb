@@ -1,0 +1,71 @@
+<div class="orchestr8-page-header">
+  <h2>Workflows</h2>
+</div>
+
+<div class="orchestr8-filters">
+  <label for="status-filter">Status:</label>
+  <%= form_with url: orchestr8.workflows_path, method: :get, local: true do |f| %>
+    <%= f.select :status,
+          [["All", ""], ["Pending", "pending"], ["Running", "running"],
+           ["Completed", "completed"], ["Failed", "failed"]],
+          { selected: params[:status] },
+          { id: "status-filter", onchange: "this.form.submit()" } %>
+    <% if params[:type].present? %>
+      <%= f.hidden_field :type, value: params[:type] %>
+    <% end %>
+  <% end %>
+</div>
+
+<% if @workflows.empty? %>
+  <div class="orchestr8-empty">
+    <p>No workflows found.</p>
+  </div>
+<% else %>
+  <table class="orchestr8-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Workflow Type</th>
+        <th>Status</th>
+        <th>Progress</th>
+        <th>Duration</th>
+        <th>Started</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @workflows.each do |workflow| %>
+        <% total = workflow.steps.size %>
+        <% completed = workflow.steps.count { |s| %w[enqueued running completed].include?(s.status) } %>
+        <% pct = total > 0 ? (completed.to_f / total * 100).round : 0 %>
+        <% duration = if workflow.finished_at && workflow.started_at
+                         seconds = (workflow.finished_at - workflow.started_at).round
+                         "#{seconds}s"
+                       elsif workflow.started_at
+                         seconds = (Time.current - workflow.started_at).round
+                         "#{seconds}s"
+                       else
+                         "-"
+                       end %>
+        <tr onclick="window.location='<%= orchestr8.workflow_path(workflow) %>'" style="cursor:pointer;">
+          <td><%= link_to "##{workflow.id}", orchestr8.workflow_path(workflow) %></td>
+          <td><%= workflow.type %></td>
+          <td>
+            <span class="orchestr8-badge orchestr8-badge--<%= workflow.status %>">
+              <%= workflow.status %>
+            </span>
+          </td>
+          <td>
+            <div class="orchestr8-progress">
+              <div class="orchestr8-progress-bar">
+                <div class="orchestr8-progress-fill" style="width: <%= pct %>%;"></div>
+              </div>
+              <span class="orchestr8-progress-text"><%= completed %>/<%= total %></span>
+            </div>
+          </td>
+          <td><%= duration %></td>
+          <td><%= workflow.started_at ? workflow.started_at.strftime("%Y-%m-%d %H:%M:%S") : "-" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
