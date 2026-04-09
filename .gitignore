@@ -17,3 +17,4 @@
 /spec/dummy/db/*.sqlite3-journal
 /spec/dummy/log/
 /spec/dummy/tmp/
+spec/dummy/db/migrate/
