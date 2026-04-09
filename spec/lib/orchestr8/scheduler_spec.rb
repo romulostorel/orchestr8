@@ -134,6 +134,19 @@ RSpec.describe Orchestr8::Scheduler do
         expect(transform.status).to eq("pending")
       end
 
+      it "marks workflow as failed when halt step fails with blocked pending dependents" do
+        fetch = create(:orchestr8_step, workflow: workflow, name: "fetch", job_class: "FetchDataJob",
+                       status: "failed", on_failure: "halt")
+        transform = create(:orchestr8_step, workflow: workflow, name: "transform", job_class: "TransformJob")
+        create(:orchestr8_step_dependency, step: transform, dependency: fetch)
+
+        described_class.call(workflow)
+
+        workflow.reload
+        expect(workflow.status).to eq("failed")
+        expect(workflow.finished_at).to be_present
+      end
+
       it "enqueues downstream of continue-on-failure step" do
         fetch = create(:orchestr8_step, workflow: workflow, name: "fetch", job_class: "FetchDataJob",
                        status: "failed", on_failure: "continue")

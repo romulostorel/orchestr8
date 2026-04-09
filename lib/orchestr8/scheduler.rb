@@ -72,7 +72,7 @@ module Orchestr8
 
     def nothing_can_progress?(steps)
       has_failure = steps.any?(&:failed?)
-      no_active = steps.none? { |s| s.pending? || s.enqueued? || s.running? }
+      no_active = steps.none? { |s| s.enqueued? || s.running? }
       no_ready = steps.none?(&:ready?)
 
       has_failure && no_active && no_ready
