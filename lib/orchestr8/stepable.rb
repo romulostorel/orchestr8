@@ -28,10 +28,14 @@ module Orchestr8
     private
 
     def orchestr8_on_perform
+      return if Orchestr8.synchronous?
+
       CallbackHandler.on_perform(job_id)
     end
 
     def orchestr8_on_success
+      return if Orchestr8.synchronous?
+
       CallbackHandler.on_success(job_id)
     end
   end

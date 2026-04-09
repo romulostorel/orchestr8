@@ -12,8 +12,16 @@ module Orchestr8
 
     def call
       workflow.with_lock do
-        ready_steps = find_ready_steps
-        enqueue_steps(ready_steps)
+        loop do
+          ready_steps = find_ready_steps
+          break if ready_steps.empty?
+
+          enqueue_steps(ready_steps)
+          break unless Orchestr8.synchronous?
+
+          workflow.steps.reload
+        end
+
         update_workflow_status
       end
     end
@@ -32,7 +40,19 @@ module Orchestr8
         job = job_class.new(workflow.arguments)
         job.queue_name = step.queue if step.queue.present?
         step.update!(status: "enqueued", active_job_id: job.job_id)
-        job.enqueue
+
+        if Orchestr8.synchronous?
+          step.update!(status: "running", started_at: Time.current)
+          begin
+            job.perform_now
+            step.update!(status: "completed", finished_at: Time.current)
+          rescue StandardError => e
+            error_msg = "#{e.class}: #{e.message}"
+            step.update!(status: "failed", error: error_msg, finished_at: Time.current)
+          end
+        else
+          job.enqueue
+        end
       end
     end
 

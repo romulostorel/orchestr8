@@ -10,6 +10,8 @@ require "orchestr8/engine"
 
 module Orchestr8
   class << self
+    attr_accessor :synchronous_mode
+
     def configuration
       @configuration ||= Configuration.new
     end
@@ -20,6 +22,18 @@ module Orchestr8
 
     def reset_configuration!
       @configuration = Configuration.new
+    end
+
+    def test_mode!
+      self.synchronous_mode = true
+    end
+
+    def reset_test_mode!
+      self.synchronous_mode = false
+    end
+
+    def synchronous?
+      synchronous_mode == true
     end
   end
 end
