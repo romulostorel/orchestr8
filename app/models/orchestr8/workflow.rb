@@ -3,6 +3,7 @@
 module Orchestr8
   class Workflow < ActiveRecord::Base
     self.table_name = "orchestr8_workflows"
+    include Orchestr8::Dsl
 
     STATUSES = %w[pending running completed failed].freeze
 
