@@ -5,7 +5,7 @@ module Orchestr8
     self.table_name = "orchestr8_workflows"
     include Orchestr8::Dsl
 
-    STATUSES = %w[pending running completed failed].freeze
+    STATUSES = %w[pending running completed completed_with_warnings failed].freeze
 
     has_many :steps,
              class_name: "Orchestr8::Step",
@@ -40,7 +40,7 @@ module Orchestr8
         steps.where(status: "failed").find_each do |step|
           step.update!(status: "pending", error: nil, started_at: nil, finished_at: nil, active_job_id: nil)
         end
-        update!(status: "running", finished_at: nil) if failed?
+        update!(status: "running", finished_at: nil) if failed? || completed_with_warnings?
       end
       Scheduler.call(self)
     end

@@ -172,6 +172,11 @@
   color: #065f46;
 }
 
+.orchestr8-badge--completed_with_warnings {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .orchestr8-badge--failed {
   background: #fee2e2;
   color: #991b1b;

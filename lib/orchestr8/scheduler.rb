@@ -68,7 +68,8 @@ module Orchestr8
       if all_statuses.all? { |s| s == "completed" }
         workflow.update!(status: "completed", finished_at: Time.current)
       elsif nothing_can_progress?(steps)
-        workflow.update!(status: "failed", finished_at: Time.current)
+        new_status = all_failures_continuable?(steps) ? "completed_with_warnings" : "failed"
+        workflow.update!(status: new_status, finished_at: Time.current)
       end
     end
 
@@ -78,6 +79,13 @@ module Orchestr8
       no_ready = steps.none?(&:ready?)
 
       has_failure && no_active && no_ready
+    end
+
+    # True when the workflow has failures but every failed step is continue-on-failure.
+    # In this case the workflow completed all reachable work despite non-critical failures.
+    def all_failures_continuable?(steps)
+      failed_steps = steps.select(&:failed?)
+      failed_steps.any? && failed_steps.none?(&:halt_on_failure?)
     end
   end
 end

@@ -159,5 +159,58 @@ RSpec.describe Orchestr8::Scheduler do
         expect(transform.status).to eq("enqueued")
       end
     end
+
+    context "completed_with_warnings" do
+      it "marks workflow as completed_with_warnings when only continue-on-failure steps failed" do
+        create(:orchestr8_step, workflow: workflow, name: "fetch", job_class: "FetchDataJob",
+               status: "failed", on_failure: "continue")
+        create(:orchestr8_step, workflow: workflow, name: "transform", job_class: "TransformJob",
+               status: "completed")
+
+        described_class.call(workflow)
+
+        workflow.reload
+        expect(workflow.status).to eq("completed_with_warnings")
+        expect(workflow.finished_at).to be_present
+      end
+
+      it "still marks workflow as failed when a halt step fails alongside a continue step" do
+        create(:orchestr8_step, workflow: workflow, name: "fetch", job_class: "FetchDataJob",
+               status: "failed", on_failure: "continue")
+        create(:orchestr8_step, workflow: workflow, name: "critical", job_class: "LoadJob",
+               status: "failed", on_failure: "halt")
+
+        described_class.call(workflow)
+
+        workflow.reload
+        expect(workflow.status).to eq("failed")
+      end
+
+      it "does not mark as completed_with_warnings until downstream steps finish" do
+        fetch = create(:orchestr8_step, workflow: workflow, name: "fetch", job_class: "FetchDataJob",
+                       status: "failed", on_failure: "continue")
+        transform = create(:orchestr8_step, workflow: workflow, name: "transform", job_class: "TransformJob")
+        create(:orchestr8_step_dependency, step: transform, dependency: fetch)
+
+        described_class.call(workflow)
+
+        # transform is now enqueued; workflow is not finished yet
+        workflow.reload
+        expect(workflow.status).to eq("running")
+        expect(workflow.finished_at).to be_nil
+      end
+
+      it "prefers completed over completed_with_warnings when no failures" do
+        create(:orchestr8_step, workflow: workflow, name: "fetch", job_class: "FetchDataJob",
+               status: "completed", on_failure: "continue")
+        create(:orchestr8_step, workflow: workflow, name: "transform", job_class: "TransformJob",
+               status: "completed")
+
+        described_class.call(workflow)
+
+        workflow.reload
+        expect(workflow.status).to eq("completed")
+      end
+    end
   end
 end
