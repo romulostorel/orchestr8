@@ -48,7 +48,9 @@ module Orchestr8
 
     def retry!
       update!(status: "pending", error: nil, started_at: nil, finished_at: nil, active_job_id: nil)
-      workflow.update!(status: "running", finished_at: nil) if workflow.failed?
+      if workflow.failed? || workflow.completed_with_warnings?
+        workflow.update!(status: "running", finished_at: nil)
+      end
       Scheduler.call(workflow)
     end
 

@@ -42,6 +42,38 @@ RSpec.describe Orchestr8::Workflow, type: :model do
       workflow = build(:orchestr8_workflow, status: "failed")
       expect(workflow).to be_failed
     end
+
+    it "#completed_with_warnings? returns true when status is completed_with_warnings" do
+      workflow = build(:orchestr8_workflow, status: "completed_with_warnings")
+      expect(workflow).to be_completed_with_warnings
+    end
+
+    it "accepts completed_with_warnings as a valid status" do
+      workflow = described_class.new(type: "Orchestr8::Workflow", status: "completed_with_warnings")
+      workflow.valid?
+      expect(workflow.errors[:status]).to be_empty
+    end
+  end
+
+  describe "#retry!" do
+    it "resets failed steps and re-runs the workflow for a completed_with_warnings workflow" do
+      workflow = create(:orchestr8_workflow, status: "completed_with_warnings", finished_at: Time.current)
+      failed_step = create(:orchestr8_step, workflow: workflow, name: "fetch",
+                           job_class: "FetchDataJob", status: "failed", on_failure: "continue",
+                           error: "boom", finished_at: Time.current)
+      create(:orchestr8_step, workflow: workflow, name: "transform", job_class: "TransformJob",
+             status: "completed")
+
+      workflow.retry!
+
+      workflow.reload
+      failed_step.reload
+      expect(workflow.status).not_to eq("completed_with_warnings")
+      expect(workflow.finished_at).to be_nil
+      # The continue step was reset and then either enqueued or re-failed; should not still be "failed"
+      # with the old error.
+      expect(failed_step.error).to be_nil
+    end
   end
 
   describe "#steps_by_name" do

@@ -24,7 +24,7 @@
     <%= @workflow.status %>
   </span>
 
-  <% if @workflow.failed? %>
+  <% if @workflow.failed? || @workflow.completed_with_warnings? %>
     <%= button_to "Retry Workflow",
           orchestr8.retry_workflow_path(@workflow),
           method: :post,

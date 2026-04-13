@@ -7,7 +7,8 @@
   <%= form_with url: orchestr8.workflows_path, method: :get, local: true do |f| %>
     <%= f.select :status,
           [["All", ""], ["Pending", "pending"], ["Running", "running"],
-           ["Completed", "completed"], ["Failed", "failed"]],
+           ["Completed", "completed"], ["Completed with warnings", "completed_with_warnings"],
+           ["Failed", "failed"]],
           { selected: params[:status] },
           { id: "status-filter", onchange: "this.form.submit()" } %>
     <% if params[:type].present? %>
